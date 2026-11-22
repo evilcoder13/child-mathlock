@@ -305,7 +305,22 @@ public partial class LockWindow : Window
         else
         {
             SoundService.PlayIncorrect();
-            TxtFeedback.Text = "❌ Oops, try this one!";
+
+            if (_solvedCount > 0)
+            {
+                _solvedCount--;
+                if (_solvedCount < _stars.Count)
+                {
+                    _stars[_solvedCount].StarGlyph = "☆";
+                    _stars[_solvedCount].StarColor = new SolidColorBrush(Color.FromRgb(71, 85, 105)); // Gray #475569
+                }
+                TxtFeedback.Text = "❌ Oops! -1 star, try this one!";
+            }
+            else
+            {
+                TxtFeedback.Text = "❌ Oops, try this one!";
+            }
+
             TxtFeedback.Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)); // Red
 
             if (clickedBtn != null)

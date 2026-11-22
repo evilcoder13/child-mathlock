@@ -93,4 +93,33 @@ public class QuestionGeneratorTests
         // Must have generated at least 3 distinct types across 50 runs
         Assert.True(types.Count >= 3);
     }
+
+    [Fact]
+    public void Grade2_3_MultiplicationOperandsAreBetween4And10_AndDivisionIsFrequent()
+    {
+        int divisionCount = 0;
+        int multiplicationCount = 0;
+
+        for (int i = 0; i < 100; i++)
+        {
+            var q = _generator.GenerateStandard(DifficultyLevel.Grade2_3);
+            if (q.ExpressionText.Contains("×"))
+            {
+                multiplicationCount++;
+                // Format: "{a} × {b} = ?"
+                var parts = q.ExpressionText.Split(' ');
+                int a = int.Parse(parts[0]);
+                int b = int.Parse(parts[2]);
+                Assert.InRange(a, 4, 10);
+                Assert.InRange(b, 4, 10);
+            }
+            else if (q.ExpressionText.Contains("÷"))
+            {
+                divisionCount++;
+            }
+        }
+
+        Assert.True(multiplicationCount > 0);
+        Assert.True(divisionCount >= 20); // Expected ~40 out of 100
+    }
 }

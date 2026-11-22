@@ -13,10 +13,13 @@ public class QuestionGenerator
 
     public MathQuestion NextQuestion(DifficultyLevel difficulty)
     {
-        // Randomly pick a question style
+        // Weight Standard and MissingOperand higher so arithmetic (+, -, ×, ÷) appears frequently
         var types = new[]
         {
             QuestionType.Standard,
+            QuestionType.Standard,
+            QuestionType.Standard,
+            QuestionType.MissingOperand,
             QuestionType.MissingOperand,
             QuestionType.Comparison,
             QuestionType.NumberBond,
@@ -61,8 +64,8 @@ public class QuestionGenerator
         }
         else if (difficulty == DifficultyLevel.Grade2_3)
         {
-            // +, -, x, ÷ within 100
-            int roll = _random.Next(4);
+            // +, -, x, ÷ within 100 (division given 2/5 weight = 40%)
+            int roll = _random.Next(5);
             if (roll == 0) // Addition
             {
                 a = _random.Next(10, 60);
@@ -77,25 +80,25 @@ public class QuestionGenerator
                 answer = a - b;
                 op = "-";
             }
-            else if (roll == 2) // Multiplication
+            else if (roll == 2) // Multiplication (4..10)
             {
-                a = _random.Next(2, 10);
-                b = _random.Next(2, 10);
+                a = _random.Next(4, 11);
+                b = _random.Next(4, 11);
                 answer = a * b;
                 op = "×";
             }
-            else // Division
+            else // Division (roll 3 or 4)
             {
-                b = _random.Next(2, 10);
-                answer = _random.Next(2, 10);
+                b = _random.Next(3, 11);
+                answer = _random.Next(3, 11);
                 a = b * answer;
                 op = "÷";
             }
         }
         else
         {
-            // Grade 4-5
-            int roll = _random.Next(4);
+            // Grade 4-5 (division given 2/5 weight = 40%)
+            int roll = _random.Next(5);
             if (roll == 0)
             {
                 a = _random.Next(50, 450);
@@ -142,15 +145,15 @@ public class QuestionGenerator
 
     public MathQuestion GenerateMissingOperand(DifficultyLevel difficulty)
     {
-        bool isMultiplication = difficulty != DifficultyLevel.Grade1_2 && _random.Next(2) == 0;
+        int mode = difficulty == DifficultyLevel.Grade1_2 ? 0 : _random.Next(3); // 0: Add, 1: Multiply, 2: Divide
         int a, b, result;
         string expr;
         string target;
 
-        if (isMultiplication)
+        if (mode == 1) // Multiplication (4..10)
         {
-            a = _random.Next(2, 10);
-            b = _random.Next(2, 10);
+            a = _random.Next(4, 11);
+            b = _random.Next(4, 11);
             result = a * b;
             bool hideFirst = _random.Next(2) == 0;
             if (hideFirst)
@@ -164,7 +167,24 @@ public class QuestionGenerator
                 target = b.ToString();
             }
         }
-        else
+        else if (mode == 2) // Division
+        {
+            b = _random.Next(3, 11);
+            result = _random.Next(3, 11);
+            a = b * result;
+            bool hideFirst = _random.Next(2) == 0;
+            if (hideFirst)
+            {
+                expr = $"? ÷ {b} = {result}";
+                target = a.ToString();
+            }
+            else
+            {
+                expr = $"{a} ÷ ? = {result}";
+                target = b.ToString();
+            }
+        }
+        else // Addition
         {
             int max = difficulty == DifficultyLevel.Grade1_2 ? 20 : 60;
             a = _random.Next(2, max / 2);
@@ -227,8 +247,8 @@ public class QuestionGenerator
         }
         else
         {
-            // Multiplication vs number or addition
-            int a = _random.Next(3, 9), b = _random.Next(3, 9);
+            // Multiplication (4..10) vs number
+            int a = _random.Next(4, 11), b = _random.Next(4, 11);
             leftVal = a * b;
             leftText = $"{a} × {b}";
 
