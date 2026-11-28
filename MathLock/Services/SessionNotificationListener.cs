@@ -26,6 +26,8 @@ public class SessionNotificationListener : IDisposable
 
     private readonly HwndSource _hwndSource;
     public event Action<int>? SessionChanged;
+    public event Action? LockRequested;
+    public event Action? SettingsRequested;
 
     public SessionNotificationListener()
     {
@@ -51,6 +53,18 @@ public class SessionNotificationListener : IDisposable
             int reason = wParam.ToInt32();
             Logger.Log($"WM_WTSSESSION_CHANGE received! Reason code: 0x{reason:X} ({GetReasonName(reason)})");
             SessionChanged?.Invoke(reason);
+            handled = true;
+        }
+        else if (msg == SingleInstanceService.WM_TRIGGER_LOCK)
+        {
+            Logger.Log("Received WM_TRIGGER_LOCK from another instance");
+            LockRequested?.Invoke();
+            handled = true;
+        }
+        else if (msg == SingleInstanceService.WM_TRIGGER_SETTINGS)
+        {
+            Logger.Log("Received WM_TRIGGER_SETTINGS from another instance");
+            SettingsRequested?.Invoke();
             handled = true;
         }
 

@@ -14,6 +14,7 @@ public partial class App : System.Windows.Application
     private AppSettings? _settings;
     private DispatcherTimer? _periodicLockTimer;
     private LockWindow? _activeLockWindow;
+    private SettingsWindow? _activeSettingsWindow;
     private SessionNotificationListener? _wtsListener;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -43,6 +44,21 @@ public partial class App : System.Windows.Application
 
         if (showSettings)
         {
+            // If background tray is already running, notify it to open settings
+            if (SingleInstanceService.NotifyRunningTray(SingleInstanceService.WM_TRIGGER_SETTINGS))
+            {
+                Shutdown();
+                return;
+            }
+
+            const string settingsMutexName = "Global\\MathLock_Settings_Instance";
+            _singleInstanceMutex = new Mutex(true, settingsMutexName, out bool createdSettings);
+            if (!createdSettings)
+            {
+                Shutdown();
+                return;
+            }
+
             var settingsWin = new SettingsWindow(_settings);
             settingsWin.Show();
             return;
@@ -63,7 +79,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        // Direct lock mode
+        // Direct lock mode (--lock or no argument)
+        // If background tray is already running, notify it to trigger lock window directly
+        if (SingleInstanceService.NotifyRunningTray(SingleInstanceService.WM_TRIGGER_LOCK))
+        {
+            Shutdown();
+            return;
+        }
+
         const string lockMutexName = "Global\\MathLock_Running_Instance";
         _singleInstanceMutex = new Mutex(true, lockMutexName, out bool createdLock);
 
@@ -97,6 +120,14 @@ public partial class App : System.Windows.Application
                 {
                     Dispatcher.Invoke(TriggerLock);
                 }
+            };
+            _wtsListener.LockRequested += () =>
+            {
+                Dispatcher.Invoke(TriggerLock);
+            };
+            _wtsListener.SettingsRequested += () =>
+            {
+                Dispatcher.Invoke(ShowSettingsWindow);
             };
         }
         catch (Exception ex)
@@ -155,6 +186,23 @@ public partial class App : System.Windows.Application
             SetupPeriodicTimer();
         };
         _activeLockWindow.Show();
+    }
+
+    private void ShowSettingsWindow()
+    {
+        if (_activeSettingsWindow != null && _activeSettingsWindow.IsVisible)
+        {
+            _activeSettingsWindow.Activate();
+            return;
+        }
+
+        _settings = SettingsService.Load();
+        _activeSettingsWindow = new SettingsWindow(_settings);
+        _activeSettingsWindow.Closed += (s, e) =>
+        {
+            _activeSettingsWindow = null;
+        };
+        _activeSettingsWindow.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
